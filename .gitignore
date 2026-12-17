@@ -395,3 +395,24 @@ desktop.ini
 
 .codegpt
 .qodo
+
+# Security & Secret Hygiene
+.env.*
+!.env.example
+!.env.template
+!.env.sample
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+service-account*.json
+credentials.json
+client_secret*.json
+secrets.yml
+secrets.yaml
+.npmrc
+.pypirc
+.netrc
+id_rsa
+id_ed25519

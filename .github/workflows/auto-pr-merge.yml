@@ -4,7 +4,9 @@ on:
     types: [opened, synchronize]
     paths:
       - 'Contributors.md' # <- only run if only contributors file changed
-    
+
+permissions: {}
+
 jobs:
   auto-merge:
     runs-on: ubuntu-latest
@@ -14,19 +16,22 @@ jobs:
       issues: write
       
     steps:
-      # Check out the repository code
+      # Check out the base repository (never untrusted PR head under pull_request_target)
       - name: Checkout code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          fetch-depth: 2
+          fetch-depth: 1
 
       - name: Check if PR only modifies Contributors.md
         id: is_only_contributors_file_changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
           # Get a list of files changed in the pull request
-          PR_FILES=$(curl -s -H "Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}" \
-            "https://api.github.com/repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}/files" | \
+          PR_FILES=$(curl -s -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${GH_REPO}/pulls/${PR_NUMBER}/files" | \
             jq -r '.[].filename')
           FILES_CHANGED=$(echo $PR_FILES | tr '\n' ' ')
 
@@ -40,10 +45,10 @@ jobs:
           fi
 
       - name: Check if PR has only one line change
+        env:
+          ADDITIONS: ${{ github.event.pull_request.additions }}
+          DELETIONS: ${{ github.event.pull_request.deletions }}
         run: |
-          ADDITIONS=${{ github.event.pull_request.additions }}
-          DELETIONS=${{ github.event.pull_request.deletions }}
-
           echo "additions=$ADDITIONS" >> $GITHUB_ENV
           echo "deletions=$DELETIONS" >> $GITHUB_ENV
 
@@ -59,7 +64,7 @@ jobs:
       - name: Merge PR
         id: merge_pr
         if: env.only_contributors == 'true' && env.one_line_change == 'true'
-        uses: actions/github-script@v6
+        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
           script: |
@@ -181,7 +186,7 @@ jobs:
       - name: Post comment on PR if not merged automatically
         # Check if the pull request only modifies the CONTRIBUTORS.md file
         if: env.only_contributors != 'true'
-        uses: actions/github-script@v6
+        uses: actions/github-script@d7906e4ad0b1822421a7e6a35d5ca353c962f410 # v6
         with:
           script: |
             // get the existing comments.
